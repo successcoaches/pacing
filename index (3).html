@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Progress Update Builder</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232B4871'/><rect x='5' y='20' width='4' height='7' fill='%23FF3902'/><rect x='11' y='16' width='4' height='11' fill='%23FF8007'/><rect x='17' y='11' width='4' height='16' fill='%23FFB404'/><rect x='23' y='5' width='4' height='22' fill='%2305BADD'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Edit these to add color later */
+  :root {
+    --bg: #ffffff;
+    --ink: #000000;
+    --muted: #666666;
+    --line: #000000;
+    --soft: #f2f2f2;
+    --red: #FF3902;
+    --orange: #FF8007;
+    --amber: #FFB404;
+    --cyan: #05BADD;
+    --navy: #2B4871;
+    --accent: var(--navy);  /* buttons, focus */
+    --ahead: var(--cyan);
+    --ontrack: var(--amber);
+    --behind: var(--red);
+    --mono: 'Cascadia Code', 'Cascadia Mono', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--mono); background: var(--bg); color: var(--ink); min-height: 100vh; font-size: 14px; line-height: 1.55; }
+
+  header { padding: 28px 32px 22px; border-bottom: 1px solid var(--line); border-top: 6px solid var(--navy); position: relative; }
+  header::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 6px; background: linear-gradient(90deg, var(--red) 0 20%, var(--orange) 20% 40%, var(--amber) 40% 60%, var(--cyan) 60% 80%, var(--navy) 80% 100%); }
+  header a.back { color: var(--muted); font-size: 12px; text-decoration: none; }
+  header a.back:hover { color: var(--ink); text-decoration: underline; }
+  header h1 { font-size: 26px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.5px; }
+  header h1::before { content: '$ '; color: var(--orange); font-weight: 400; }
+  header p { font-size: 13px; color: var(--muted); max-width: 680px; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 60px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  section.panel { border: 1px solid var(--line); padding: 20px; margin-bottom: 20px; }
+  .panel h2, .email-card h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .panel h2::before, .email-card h2::before { content: '# '; color: var(--orange); font-weight: 400; }
+  .panel .hint { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .row.three { grid-template-columns: 1fr 1fr 1fr; }
+  @media (max-width: 520px) { .row, .row.three { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea { width: 100%; font-family: var(--mono); font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 0; padding: 8px 9px; }
+  textarea { resize: vertical; line-height: 1.55; }
+  input::placeholder, textarea::placeholder { color: #aaa; }
+  input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .courses-head, .course-row { display: grid; grid-template-columns: minmax(0, 1fr) 78px 78px 70px 74px 34px; gap: 8px; align-items: center; }
+  .c-pct { font-size: 13px; text-align: right; padding-right: 4px; color: var(--ink); }
+  .c-pct.none { color: var(--muted); }
+  @media (max-width: 520px) { .courses-head, .course-row { grid-template-columns: minmax(0,1fr) 58px 58px 52px 58px 30px; gap: 5px; } }
+  .courses-head { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .course-row { margin-bottom: 8px; }
+  .remove-btn { background: var(--bg); border: 1px solid var(--line); color: var(--ink); height: 35px; cursor: pointer; font-family: var(--mono); font-size: 15px; }
+  .remove-btn:hover { background: var(--ink); color: var(--bg); }
+
+  .btn { font-family: var(--mono); font-size: 13px; font-weight: 500; padding: 8px 14px; cursor: pointer; border: 1px solid var(--accent); border-radius: 0; }
+  .btn-ghost { background: var(--bg); color: var(--ink); }
+  .btn-ghost:hover { background: var(--soft); }
+  .btn-primary { background: var(--accent); color: var(--bg); }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+  details.paste { margin-bottom: 16px; border: 1px dashed var(--line); padding: 10px 12px; }
+  details.paste summary { cursor: pointer; font-size: 13px; font-weight: 500; }
+  details.paste p { font-size: 12px; color: var(--muted); margin: 8px 0; }
+  details.paste code { background: var(--soft); padding: 1px 5px; font-family: var(--mono); font-size: 12px; }
+  .date-read { font-size: 11.5px; color: var(--muted); margin-top: 4px; min-height: 16px; }
+  .date-read.bad { color: var(--red); }
+  .paste-msg { font-size: 12px; margin-top: 6px; min-height: 16px; }
+
+  .gauge { position: sticky; top: 16px; }
+  .pace-card { border: 1px solid var(--line); padding: 20px; margin-bottom: 20px; }
+  .pace-status { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .pace-status { padding-left: 12px; border-left: 8px solid transparent; }
+  .pace-status.ahead { border-left-color: var(--ahead); }
+  .pace-status.ontrack { border-left-color: var(--ontrack); }
+  .pace-status.behind { border-left-color: var(--behind); }
+  .pace-status.empty { padding-left: 0; border-left: 0; }
+  .pace-status.empty { color: var(--muted); font-size: 18px; font-weight: 400; }
+  .pace-sub { font-size: 12px; color: var(--muted); margin: 6px 0 14px; }
+  .track { position: relative; height: 16px; border: 1px solid var(--line); margin: 28px 0 8px; background: repeating-linear-gradient(90deg, var(--bg) 0 9px, var(--soft) 9px 10px); }
+  .track-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); transition: width 0.25s ease; }
+  .track-marker { position: absolute; top: -9px; bottom: -9px; width: 2px; background: var(--ink); transition: left 0.25s ease; }
+  .track-marker span { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; white-space: nowrap; }
+  .track-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .track-fill, .track-marker { transition: none; } }
+
+  .email-card { border: 1px solid var(--line); padding: 20px; }
+  .email-card h2 { margin-bottom: 12px; }
+  #emailOut { min-height: 420px; font-size: 13px; background: var(--bg); }
+  .copied { font-size: 12px; align-self: center; opacity: 0; transition: opacity 0.2s; }
+  .copied.show { opacity: 1; }
+  .privacy { font-size: 11.5px; color: var(--muted); margin-top: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Progress Update Builder</h1>
+  <p>Enter a student's courses, modules completed, and grades. The pacing check and a ready-to-send email update as you type.</p>
+</header>
+
+<main>
+  <div>
+    <section class="panel">
+      <h2>Student</h2>
+      <p class="hint">Names are used in the greeting. Leave the parent field blank to address only the student.</p>
+      <div class="row">
+        <div><label for="studentName">Student first name</label><input id="studentName" placeholder="e.g. Jared"></div>
+        <div><label for="parentName">Parent/guardian name(s)</label><input id="parentName" placeholder="e.g. Chris"></div>
+      </div>
+      <div class="row three">
+        <div><label for="startDate">Enrollment start</label><input id="startDate" autocomplete="off" placeholder="paste or type a date"><div class="date-read" id="startRead"></div></div>
+        <div><label for="endDate">Enrollment end</label><input id="endDate" autocomplete="off" placeholder="paste or type a date"><div class="date-read" id="endRead"></div></div>
+        <div><label for="school">Signature school</label>
+          <select id="school"><option>Excel High School</option><option>Northgate Academy</option></select>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Courses</h2>
+      <p class="hint">Enter modules completed and total modules for each course, and progress is calculated for you. Grade is the current course grade percent.</p>
+
+      <details class="paste">
+        <summary>Quick paste from LearnStage</summary>
+        <p>Paste one course per line: modules completed, total modules, then grade. For example <code>English 10  6  17  92%</code> or <code>English 10  6/17  92%</code>. The grade is optional. Lines without module numbers are skipped.</p>
+        <textarea id="pasteBox" rows="4" placeholder="Biology A   8   13   88%&#10;Algebra 2 B   4/13   74%"></textarea>
+        <div class="btn-row"><button class="btn btn-ghost" id="parseBtn" type="button">Add these courses</button></div>
+        <div class="paste-msg" id="pasteMsg" aria-live="polite"></div>
+      </details>
+
+      <div class="courses-head"><span>Course</span><span>Completed</span><span>Total</span><span>Progress</span><span>Grade %</span><span></span></div>
+      <div id="courseList"></div>
+      <div class="btn-row"><button class="btn btn-ghost" id="addCourse" type="button">+ Add course</button></div>
+    </section>
+
+    <section class="panel">
+      <h2>Personal note</h2>
+      <p class="hint">Optional. A sentence or two only you can write: a win you noticed, something they mentioned, encouragement.</p>
+      <textarea id="personalNote" rows="3" placeholder="e.g. I noticed how much effort you put into your Biology lab report, and it showed!"></textarea>
+    </section>
+  </div>
+
+  <div class="gauge">
+    <div class="pace-card" aria-live="polite">
+      <div class="pace-status empty" id="paceStatus">Add dates and courses</div>
+      <div class="pace-sub" id="paceSub">The pacing check compares modules completed across all courses to how much of the enrollment has passed.</div>
+      <div class="track">
+        <div class="track-fill" id="trackFill" style="width:0%"></div>
+        <div class="track-marker" id="trackMarker" style="left:0%"><span>Expected</span></div>
+      </div>
+      <div class="track-legend"><span id="legendActual">Modules complete: 0%</span><span id="legendExpected">Expected: 0%</span></div>
+    </div>
+
+    <div class="email-card">
+      <h2>Email</h2>
+      <textarea id="emailOut" aria-label="Generated email"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="copyBtn" type="button">Copy email</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">Start next student</button>
+        <span class="copied" id="copied">Copied!</span>
+      </div>
+      <p class="privacy">Everything stays in your browser. Nothing is saved or sent anywhere, and the page clears when you refresh or start the next student. You can edit the email above before copying.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var courseList = $('courseList');
+  var emailEdited = false;
+
+  function letter(g){
+    if (g >= 90) return 'A';
+    if (g >= 80) return 'B';
+    if (g >= 70) return 'C';
+    if (g >= 60) return 'D';
+    return 'F';
+  }
+  function clamp(n, lo, hi){ return Math.max(lo, Math.min(hi, n)); }
+  function num(v){ var n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isNaN(n) ? null : n; }
+
+  function addRow(name, done, total, grade){
+    var row = document.createElement('div');
+    row.className = 'course-row';
+    row.innerHTML =
+      '<input class="c-name" aria-label="Course name" placeholder="Course name">' +
+      '<input class="c-done" aria-label="Modules completed" inputmode="numeric" placeholder="0">' +
+      '<input class="c-total" aria-label="Total modules" inputmode="numeric" placeholder="\u2014">' +
+      '<span class="c-pct none" aria-live="polite">\u2014</span>' +
+      '<input class="c-grade" aria-label="Grade percent" inputmode="decimal" placeholder="\u2014">' +
+      '<button class="remove-btn" type="button" aria-label="Remove course">\u00d7</button>';
+    function set(cls, v){ row.querySelector(cls).value = (v === null || v === undefined) ? '' : v; }
+    set('.c-name', name); set('.c-done', done); set('.c-total', total); set('.c-grade', grade);
+    row.querySelector('.remove-btn').addEventListener('click', function(){ row.remove(); update(); });
+    row.querySelectorAll('input').forEach(function(i){ i.addEventListener('input', update); });
+    courseList.appendChild(row);
+  }
+
+  function getCourses(){
+    var out = [];
+    courseList.querySelectorAll('.course-row').forEach(function(r){
+      var name = r.querySelector('.c-name').value.trim();
+      var done = num(r.querySelector('.c-done').value);
+      var total = num(r.querySelector('.c-total').value);
+      var grade = num(r.querySelector('.c-grade').value);
+      var pctEl = r.querySelector('.c-pct');
+      var ok = total !== null && total > 0;
+      if (ok) { done = clamp(done === null ? 0 : Math.round(done), 0, total); total = Math.round(total); }
+      var prog = ok ? Math.round(done / total * 100) : null;
+      pctEl.textContent = prog === null ? '\u2014' : prog + '%';
+      pctEl.className = 'c-pct' + (prog === null ? ' none' : '');
+      if (!name && done === null && total === null && grade === null) return;
+      if (!ok) return;
+      out.push({ name: name || 'Course', done: done, total: total, prog: prog, grade: grade === null ? null : clamp(grade, 0, 100) });
+    });
+    return out;
+  }
+
+  function joinNames(list){
+    if (list.length <= 1) return list.join('');
+    if (list.length === 2) return list[0] + ' and ' + list[1];
+    return list.slice(0, -1).join(', ') + ', and ' + list[list.length - 1];
+  }
+
+  function pacing(courses){
+    var start = readDate('startDate'), end = readDate('endDate');
+    if (!start || !end || !courses.length) return null;
+    var today = new Date();
+    today.setHours(0,0,0,0);
+    var total = (end - start) / 86400000;
+    if (total <= 0) return null;
+    var elapsed = clamp((today - start) / 86400000, 0, total);
+    var expected = Math.round(elapsed / total * 100);
+    var sumDone = courses.reduce(function(a, c){ return a + c.done; }, 0);
+    var sumTotal = courses.reduce(function(a, c){ return a + c.total; }, 0);
+    var avg = Math.round(sumDone / sumTotal * 100);
+    var remaining = sumTotal - sumDone;
+    var weeksLeft = Math.max((total - elapsed) / 7, 0);
+    var status = avg >= expected + 10 ? 'ahead' : (avg <= expected - 10 ? 'behind' : 'ontrack');
+    var weekly = (weeksLeft > 0 && remaining > 0) ? Math.ceil(remaining / weeksLeft) : null;
+    return { done: sumDone, total: sumTotal, remaining: remaining, expected: expected, avg: avg, status: status, weeksLeft: Math.round(weeksLeft), weekly: weekly, end: end };
+  }
+
+  var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  var DATE_RE = /(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})|(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})|(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})/gi;
+  function mk(y, m, d){
+    y = +y; m = +m; d = +d;
+    if (y < 100) y += 2000;
+    var dt = new Date(y, m - 1, d);
+    return (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) ? dt : null;
+  }
+  function mon(str){ return MONTHS.indexOf(str.slice(0,3).toLowerCase()) + 1; }
+  function findDates(text){
+    var out = [], m;
+    DATE_RE.lastIndex = 0;
+    while ((m = DATE_RE.exec(String(text))) !== null) {
+      var dt = null;
+      if (m[1]) dt = mk(m[1], m[2], m[3]);
+      else if (m[4]) dt = mk(m[6], m[4], m[5]);
+      else if (m[7]) dt = mk(m[9], mon(m[7]), m[8]);
+      else if (m[10]) dt = mk(m[12], mon(m[11]), m[10]);
+      if (dt) out.push(dt);
+    }
+    return out;
+  }
+  function readDate(id){ var d = findDates($(id).value); return d.length ? d[0] : null; }
+  function showRead(id, readId){
+    var v = $(id).value.trim(), el = $(readId), d = readDate(id);
+    el.className = 'date-read' + (v && !d ? ' bad' : '');
+    el.textContent = !v ? '' : (d ? '\u2713 ' + fmtDate(d) : 'Date not recognized');
+  }
+  ['startDate','endDate'].forEach(function(id){
+    $(id).addEventListener('paste', function(e){
+      var text = (e.clipboardData || window.clipboardData).getData('text');
+      var found = findDates(text);
+      if (found.length >= 2) {
+        e.preventDefault();
+        found.sort(function(a, b){ return a - b; });
+        $('startDate').value = fmtDate(found[0]);
+        $('endDate').value = fmtDate(found[found.length - 1]);
+        emailEdited = false; update();
+      } else if (found.length === 1) {
+        e.preventDefault();
+        $(id).value = fmtDate(found[0]);
+        emailEdited = false; update();
+      }
+    });
+  });
+
+  function fmtDate(d){ return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); }
+
+  function buildEmail(courses, p){
+    var student = $('studentName').value.trim() || 'there';
+    var parent = $('parentName').value.trim();
+    var school = $('school').value;
+    var note = $('personalNote').value.trim();
+    var lines = [];
+
+    lines.push('Hi ' + (parent ? parent + ' and ' + student : student) + ',');
+    lines.push('');
+    lines.push('I wanted to send a quick progress update on ' + (parent ? student + "'s" : 'your') + ' courses. Here is where things stand:');
+    lines.push('');
+    courses.forEach(function(c){
+      var t = '\u2022 ' + c.name + ': ' + c.done + ' of ' + c.total + ' modules complete (' + c.prog + '%)';
+      if (c.grade !== null) t += ', current grade ' + Math.round(c.grade) + '% (' + letter(c.grade) + ')';
+      lines.push(t);
+    });
+    lines.push('');
+
+    var subj = parent ? student : 'you';
+    var subjPoss = parent ? student + "'s" : 'your';
+    var isAre = parent ? 'is' : 'are';
+
+    if (p) {
+      if (p.status === 'ahead') {
+        lines.push('Pacing: ' + (parent ? student + ' is' : 'You are') + ' ahead of schedule! Overall, ' + subjPoss + ' courses are ' + p.avg + '% complete (' + p.done + ' of ' + p.total + ' modules), and at this point in the enrollment we would expect about ' + p.expected + '%. That is fantastic work, so keep it up!');
+      } else if (p.status === 'ontrack') {
+        lines.push('Pacing: ' + (parent ? student + ' is' : 'You are') + ' right on track. Overall, ' + subjPoss + ' courses are ' + p.avg + '% complete (' + p.done + ' of ' + p.total + ' modules), which lines up well with where we would expect to be at this point in the enrollment.' + (p.weekly ? ' Completing about ' + p.weekly + ' module' + (p.weekly === 1 ? '' : 's') + ' per week across all courses will keep things moving toward the finish line by ' + fmtDate(p.end) + '.' : ''));
+      } else {
+        var low = courses.slice().sort(function(a, b){
+          var d = (b.total - b.done) - (a.total - a.done);
+          if (d) return d;
+          return (a.grade === null ? 101 : a.grade) - (b.grade === null ? 101 : b.grade);
+        })[0];
+        lines.push('Pacing: ' + (parent ? student + ' is' : 'You are') + ' a bit behind where we would like to be. Overall, ' + subjPoss + ' courses are ' + p.avg + '% complete (' + p.done + ' of ' + p.total + ' modules), and at this point in the enrollment we would expect about ' + p.expected + '%. The good news is there is still time to catch up.' + (p.weekly ? ' Completing about ' + p.weekly + ' module' + (p.weekly === 1 ? '' : 's') + ' per week across all courses will get ' + (parent ? student : 'you') + ' to the finish line by ' + fmtDate(p.end) + '.' : '') + ' A great place to start would be ' + low.name + ', since it has the most modules remaining (' + (low.total - low.done) + ').');
+      }
+      lines.push('');
+    }
+
+    function passMark(c){ return /^AP\b/i.test(c.name) ? 70 : 60; }
+    var struggling = courses.filter(function(c){ return c.grade !== null && c.grade < passMark(c); });
+    var watch = courses.filter(function(c){ return c.grade !== null && c.grade >= passMark(c) && c.grade < 80; });
+    var strong = courses.filter(function(c){ return c.grade !== null && c.grade >= 90; });
+
+    if (struggling.length) {
+      lines.push('Grades: ' + joinNames(struggling.map(function(c){ return c.name + ' (' + Math.round(c.grade) + '%, needs ' + passMark(c) + '% to pass)'; })) + (struggling.length === 1 ? ' is' : ' are') + ' currently below a passing grade. ' + (parent ? student + ' can' : 'You can') + ' request help from a teacher anytime, and reviewing feedback on past assignments is a great way to bring ' + (struggling.length === 1 ? 'that grade' : 'those grades') + ' up. Here is how to get help: https://ask.exceled.com/how-do-i-request-help-with-a-course/');
+      lines.push('');
+    } else if (watch.length) {
+      lines.push('Grades: Grades are in good shape overall. ' + joinNames(watch.map(function(c){ return c.name; })) + (watch.length === 1 ? ' is' : ' are') + ' worth a little extra attention, and reviewing feedback on past assignments can help bring ' + (watch.length === 1 ? 'that grade' : 'those grades') + ' up.');
+      lines.push('');
+    } else if (strong.length && strong.length === courses.filter(function(c){ return c.grade !== null; }).length) {
+      lines.push('Grades: Every course grade is an A right now, which is outstanding!');
+      lines.push('');
+    }
+
+    if (note) { lines.push(note); lines.push(''); }
+
+    lines.push('Please let me know if you have any questions, or if there is anything I can do to help. You can reply right here or call us at 952-465-3700.');
+    lines.push('');
+    lines.push('Best,');
+    lines.push('Jack Lund');
+    lines.push(school);
+    return lines.join('\n');
+  }
+
+  function update(){
+    showRead('startDate', 'startRead'); showRead('endDate', 'endRead');
+    var courses = getCourses();
+    var p = pacing(courses);
+    var st = $('paceStatus'), sub = $('paceSub');
+    if (p) {
+      var labels = { ahead: 'Ahead of pace', ontrack: 'On track', behind: 'Behind pace' };
+      st.textContent = labels[p.status];
+      st.className = 'pace-status ' + p.status;
+      sub.textContent = p.done + ' of ' + p.total + ' modules (' + p.avg + '%) vs. ' + p.expected + '% expected \u00b7 ' + p.remaining + ' modules left \u00b7 about ' + p.weeksLeft + ' weeks left' + (p.weekly && p.status !== 'ahead' ? ' \u00b7 needs ~' + p.weekly + ' modules per week' : '');
+      $('trackFill').style.width = p.avg + '%';
+      $('trackFill').style.background = getComputedStyle(document.documentElement).getPropertyValue('--' + p.status);
+      $('trackMarker').style.left = p.expected + '%';
+      $('legendActual').textContent = 'Modules complete: ' + p.avg + '%';
+      $('legendExpected').textContent = 'Expected: ' + p.expected + '%';
+    } else {
+      st.textContent = 'Add dates and courses';
+      st.className = 'pace-status empty';
+      sub.textContent = 'The pacing check compares modules completed across all courses to how much of the enrollment has passed.';
+      $('trackFill').style.width = '0%';
+      $('trackMarker').style.left = '0%';
+      $('legendActual').textContent = 'Modules complete: 0%';
+      $('legendExpected').textContent = 'Expected: 0%';
+    }
+    if (!emailEdited) $('emailOut').value = courses.length ? buildEmail(courses, p) : '';
+  }
+
+  $('emailOut').addEventListener('input', function(){ emailEdited = true; });
+
+  ['studentName','parentName','startDate','endDate','school','personalNote'].forEach(function(id){
+    $(id).addEventListener('input', function(){ emailEdited = false; update(); });
+    $(id).addEventListener('change', function(){ emailEdited = false; update(); });
+  });
+  courseList.addEventListener('input', function(){ emailEdited = false; });
+
+  $('addCourse').addEventListener('click', function(){ addRow(); update(); courseList.lastChild.querySelector('.c-name').focus(); });
+
+  $('parseBtn').addEventListener('click', function(){
+    var added = 0;
+    $('pasteBox').value.split(/\r?\n/).forEach(function(line){
+      line = line.trim();
+      if (!line) return;
+      // done/total or "done of total", optional grade at the end
+      var m = line.match(/^(.*?)[\s:|,-]+(\d+)\s*(?:\/|of)\s*(\d+)(?:\s+(?:modules?\s+)?(\d+(?:\.\d+)?)\s*%?)?\s*$/i);
+      // or three trailing numbers: done total grade
+      if (!m) m = line.match(/^(.*?)[\s:|,-]+(\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)\s*%?\s*$/);
+      // or two trailing numbers: done total
+      if (!m) m = line.match(/^(.*?)[\s:|,-]+(\d+)\s+(\d+)\s*$/);
+      if (!m) return;
+      var name = m[1].replace(/[\t:|,-]+\s*$/, '').trim();
+      var done = parseInt(m[2], 10), total = parseInt(m[3], 10);
+      var grade = m[4] !== undefined ? parseFloat(m[4]) : null;
+      if (!total) return;
+      var rows = courseList.querySelectorAll('.course-row');
+      if (rows.length === 1 && !rows[0].querySelector('.c-name').value && !rows[0].querySelector('.c-done').value && !rows[0].querySelector('.c-total').value) rows[0].remove();
+      addRow(name, done, total, grade);
+      added++;
+    });
+    $('pasteMsg').textContent = added ? 'Added ' + added + ' course' + (added === 1 ? '' : 's') + '. Double-check the numbers below.' : 'No courses found. Each line needs modules completed and total modules.';
+    if (added) $('pasteBox').value = '';
+    emailEdited = false;
+    update();
+  });
+
+  $('copyBtn').addEventListener('click', function(){
+    var t = $('emailOut').value;
+    if (!t) return;
+    function done(){ var c = $('copied'); c.classList.add('show'); setTimeout(function(){ c.classList.remove('show'); }, 1600); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done, function(){ $('emailOut').select(); document.execCommand('copy'); done(); });
+    } else { $('emailOut').select(); document.execCommand('copy'); done(); }
+  });
+
+  $('resetBtn').addEventListener('click', function(){
+    ['studentName','parentName','startDate','endDate','personalNote','pasteBox'].forEach(function(id){ $(id).value = ''; });
+    $('pasteMsg').textContent = '';
+    courseList.innerHTML = '';
+    addRow();
+    emailEdited = false;
+    update();
+    $('studentName').focus();
+  });
+
+  addRow();
+  update();
+})();
+</script>
+</body>
+</html>
